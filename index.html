@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>申込フォーム統合ツール</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 15px; color: #1a1a1a; background: #f5f5f5; padding: 24px 16px; }
+  .container { max-width: 820px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 28px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  h1 { font-size: 18px; font-weight: 600; margin-bottom: 24px; }
+  .service-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 28px; }
+  .service-btn { padding: 20px 12px; border-radius: 10px; border: 1.5px solid #e0e0e0; background: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #333; transition: border-color 0.15s, background 0.15s; }
+  .service-btn:hover { border-color: #aaa; background: #fafafa; }
+  .service-icon { font-size: 20px; }
+  .tabs { display: flex; border-bottom: 1px solid #e5e5e5; margin-bottom: 24px; }
+  .tab { padding: 8px 20px; font-size: 14px; cursor: pointer; border: none; background: none; color: #888; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; font-weight: 500; }
+  .section { margin-bottom: 24px; }
+  .section-title { font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #eee; padding-bottom: 6px; margin-bottom: 12px; }
+  .field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 16px; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12px; color: #666; }
+  input[type=text], select, textarea { width: 100%; padding: 7px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-family: inherit; color: #1a1a1a; background: #fff; outline: none; transition: border-color 0.15s; }
+  input[type=text]:focus, select:focus, textarea:focus { border-color: #4f46e5; }
+  textarea { resize: vertical; }
+  .checkbox-group { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+  .checkbox-label { display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+  .btn-generate { width: 100%; padding: 13px; font-size: 15px; font-weight: 600; background: #4f46e5; color: #fff; border: none; border-radius: 8px; cursor: pointer; margin-top: 8px; transition: background 0.15s; }
+  .btn-generate:hover { background: #4338ca; }
+  .back-btn { font-size: 12px; color: #888; background: none; border: 1px solid #ddd; border-radius: 6px; padding: 4px 10px; cursor: pointer; margin-bottom: 16px; }
+  .back-btn:hover { background: #f5f5f5; }
+  .service-badge { font-size: 12px; color: #666; margin-left: 8px; }
+  .outbox { margin-bottom: 24px; }
+  .outbox-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .outbox-label { font-size: 13px; font-weight: 600; }
+  .outbox-actions { display: flex; gap: 8px; }
+  .btn-copy { font-size: 12px; padding: 5px 14px; border: 1px solid #ddd; border-radius: 6px; background: #fff; cursor: pointer; }
+  .btn-copy:hover { background: #f5f5f5; }
+  .btn-slack { font-size: 12px; padding: 5px 14px; border: 1px solid #ddd; border-radius: 6px; background: #fff; cursor: pointer; font-weight: 600; transition: all 0.15s; }
+  .btn-slack:hover { background: #f0fdf4; border-color: #86efac; color: #16a34a; }
+  .btn-slack.sent { background: #f0fdf4; border-color: #86efac; color: #16a34a; cursor: default; }
+  .btn-slack.sending { opacity: 0.6; cursor: default; }
+  .error-msg { font-size: 12px; color: #dc2626; margin-bottom: 6px; }
+  .info-box { font-size: 12px; color: #555; background: #f8f8f8; border-radius: 6px; padding: 10px 14px; margin-bottom: 20px; }
+  .output-textarea { width: 100%; height: 260px; font-size: 12px; font-family: monospace; line-height: 1.6; border: 1px solid #ddd; border-radius: 6px; padding: 10px; resize: vertical; background: #fafafa; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>申込フォーム統合ツール</h1>
+
+  <!-- サービス選択 -->
+  <div id="step-service">
+    <p style="font-size:14px;color:#666;margin-bottom:16px;">申込するサービスを選択してください</p>
+    <div class="service-grid">
+      <button class="service-btn" onclick="selectService('both')"><span class="service-icon">◈</span>両方</button>
+      <button class="service-btn" onclick="selectService('stella')"><span class="service-icon">S</span>ステラパックのみ</button>
+      <button class="service-btn" onclick="selectService('denki')"><span class="service-icon">D</span>オフィスでんきのみ</button>
+    </div>
+  </div>
+
+  <!-- フォーム・出力 -->
+  <div id="step-form" class="hidden">
+    <div style="display:flex;align-items:center;margin-bottom:16px;">
+      <button class="back-btn" onclick="goBack()">← 選び直す</button>
+      <span class="service-badge" id="service-label"></span>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tab-form" onclick="switchTab('form')">入力フォーム</button>
+      <button class="tab" id="tab-output" onclick="switchTab('output')">出力・送信</button>
+    </div>
+
+    <!-- 入力フォーム -->
+    <div id="panel-form">
+      <!-- 契約者区分 -->
+      <div class="section">
+        <div class="section-title">契約者区分</div>
+        <div class="field-grid">
+          <div class="field">
+            <label>個人 / 法人</label>
+            <select id="f-type" onchange="onTypeChange()">
+              <option value="individual">個人事業主</option>
+              <option value="legal">法人</option>
+            </select>
+          </div>
+          <div class="field hidden" id="wrap-applicationDate">
+            <label>申込日（でんき用）</label>
+            <input type="text" id="f-applicationDate" placeholder="2026年4月1日">
+          </div>
+        </div>
+      </div>
+
+      <!-- 契約者情報 -->
+      <div class="section">
+        <div class="section-title">契約者・事業者情報</div>
+        <div class="field-grid">
+          <div class="field"><label id="label-contractorName">事業主名</label><input type="text" id="f-contractorName" placeholder="山田 太郎"></div>
+          <div class="field"><label>フリガナ（カタカナ）</label><input type="text" id="f-contractorKana" placeholder="ヤマダ タロウ"></div>
+          <div class="field" id="wrap-birthdate"><label>生年月日</label><input type="text" id="f-birthdate" placeholder="1985年3月15日"></div>
+          <div class="field hidden" id="wrap-corpNo"><label>法人番号（任意）</label><input type="text" id="f-corpNo" placeholder="1234567890123"></div>
+          <div class="field hidden" id="wrap-repName"><label>代表者名</label><input type="text" id="f-repName" placeholder="鈴木 一郎"></div>
+          <div class="field hidden" id="wrap-repKana"><label>代表者フリガナ</label><input type="text" id="f-repKana" placeholder="スズキ イチロウ"></div>
+          <div class="field hidden" id="wrap-repBirthdate"><label>代表者生年月日</label><input type="text" id="f-repBirthdate" placeholder="1980年5月20日"></div>
+          <div class="field hidden" id="wrap-established"><label>設立年月日</label><input type="text" id="f-established" placeholder="2015年4月1日"></div>
+          <div class="field hidden" id="wrap-capital"><label>資本金</label><input type="text" id="f-capital" placeholder="1000万円"></div>
+          <div class="field hidden" id="wrap-revenue"><label>年商</label><input type="text" id="f-revenue" placeholder="5000万円"></div>
+          <div class="field hidden" id="wrap-repTitle"><label>役職名</label><input type="text" id="f-repTitle" placeholder="代表"></div>
+        </div>
+      </div>
+
+      <!-- 連絡先 -->
+      <div class="section">
+        <div class="section-title">連絡先</div>
+        <div class="field-grid">
+          <div class="field"><label>電話番号（代表）</label><input type="text" id="f-tel" placeholder="03-1234-5678"></div>
+          <div class="field"><label>携帯番号</label><input type="text" id="f-repMobile" placeholder="090-1234-5678"></div>
+          <div class="field"><label>メールアドレス</label><input type="text" id="f-email" placeholder="example@example.com"></div>
+          <div class="field hidden" id="wrap-repDept"><label>担当者部署</label><input type="text" id="f-repDept" placeholder="営業本部"></div>
+        </div>
+      </div>
+
+      <!-- 住所 -->
+      <div class="section">
+        <div class="section-title">住所</div>
+        <div class="field-grid">
+          <div class="field"><label>郵便番号（事業所）</label><input type="text" id="f-zip" placeholder="150-0043"></div>
+          <div class="field full"><label>住所（事業所）</label><input type="text" id="f-address" placeholder="東京都渋谷区〇〇1-2-3 ABCビル4F"></div>
+          <div class="field hidden" id="wrap-homeZip"><label>郵便番号（自宅）</label><input type="text" id="f-homeZip" placeholder="532-0004"></div>
+          <div class="field full hidden" id="wrap-homeAddress"><label>住所（自宅）</label><input type="text" id="f-homeAddress" placeholder="大阪府大阪市〇〇1-4-6-407"></div>
+        </div>
+      </div>
+
+      <!-- ステラパック：事業内容 -->
+      <div class="section hidden" id="section-stella-biz">
+        <div class="section-title">事業内容（ステラパック用）</div>
+        <div class="field-grid">
+          <div class="field"><label>店舗名</label><input type="text" id="f-shopName" placeholder="カフェひまわり"></div>
+          <div class="field"><label>業種</label><input type="text" id="f-bizType" placeholder="飲食店"></div>
+          <div class="field"><label>事業内容</label><input type="text" id="f-bizContent" placeholder="カフェ運営"></div>
+          <div class="field"><label>取扱商材</label><input type="text" id="f-products" placeholder="コーヒー・軽食"></div>
+          <div class="field"><label>ホームページ</label><input type="text" id="f-homepage" placeholder="https://example.com"></div>
+          <div class="field"><label>紹介コード（任意）</label><input type="text" id="f-referralCode" placeholder=""></div>
+        </div>
+      </div>
+
+      <!-- ステラパック：口座 -->
+      <div class="section hidden" id="section-stella-bank">
+        <div class="section-title">口座情報（ステラパック用）</div>
+        <div class="field-grid">
+          <div class="field"><label>金融機関名</label><input type="text" id="f-bankName" placeholder="三井住友銀行"></div>
+          <div class="field"><label>支店名</label><input type="text" id="f-branchName" placeholder="渋谷支店"></div>
+          <div class="field"><label>口座種類</label><select id="f-accountType"><option>普通</option><option>当座</option></select></div>
+          <div class="field"><label>口座番号</label><input type="text" id="f-accountNo" placeholder="1234567"></div>
+          <div class="field"><label>口座名義</label><input type="text" id="f-accountHolder" placeholder="ヤマダ タロウ"></div>
+        </div>
+      </div>
+
+      <!-- でんき：申込者情報 -->
+      <div class="section hidden" id="section-denki-applicant">
+        <div class="section-title">申込者情報（でんき用）</div>
+        <div class="field-grid">
+          <div class="field full">
+            <label class="checkbox-label" style="font-size:14px;cursor:pointer;">
+              <input type="checkbox" id="f-sameAsRep" checked onchange="onSameAsRepChange()"> 代表者と同一
+            </label>
+          </div>
+          <div class="field hidden" id="wrap-applicantKana"><label>㉑ フリガナ</label><input type="text" id="f-applicantKana" placeholder="タナカ ハナコ"></div>
+          <div class="field hidden" id="wrap-applicantName"><label>㉒ 氏名</label><input type="text" id="f-applicantName" placeholder="田中 花子"></div>
+          <div class="field hidden" id="wrap-applicantTitle"><label>㉓ 役職名</label><input type="text" id="f-applicantTitle" placeholder="営業部長"></div>
+          <div class="field hidden" id="wrap-applicantBirthdate"><label>㉔ 生年月日</label><input type="text" id="f-applicantBirthdate" placeholder="1990年1月1日"></div>
+          <div class="field hidden" id="wrap-applicantMobile"><label>㉕ 携帯番号</label><input type="text" id="f-applicantMobile" placeholder="090-0000-0000"></div>
+          <div class="field hidden" id="wrap-applicantEmail"><label>㉖ メールアドレス</label><input type="text" id="f-applicantEmail" placeholder="hanako@example.com"></div>
+        </div>
+      </div>
+
+      <!-- でんき：代理店 -->
+      <div class="section hidden" id="section-denki-agent">
+        <div class="section-title">代理店情報（でんき用）</div>
+        <div class="field-grid">
+          <div class="field"><label>① 会社名</label><input type="text" id="f-agentCompany" placeholder="株式会社〇〇"></div>
+          <div class="field"><label>② 郵便番号</label><input type="text" id="f-agentZip" placeholder="160-0023"></div>
+          <div class="field full"><label>② 住所</label><input type="text" id="f-agentAddress" placeholder="東京都新宿区〇〇"></div>
+          <div class="field"><label>③ 連絡先</label><input type="text" id="f-agentTel" placeholder="03-0000-0000"></div>
+          <div class="field"><label>④ クルー番号</label><input type="text" id="f-crewNo" placeholder="Y000000"></div>
+          <div class="field"><label>⑤ 代理店コード</label><input type="text" id="f-agentCode" placeholder="TAC0000000"></div>
+          <div class="field"><label>⑥ 担当者氏名</label><input type="text" id="f-agentStaff" placeholder="担当者名"></div>
+        </div>
+      </div>
+
+      <!-- でんき：申込情報 -->
+      <div class="section hidden" id="section-denki-info">
+        <div class="section-title">でんき申込情報</div>
+        <div class="field-grid">
+          <div class="field"><label>申込区分</label><select id="f-switchType"><option>他社からの切り替え</option><option>新規</option></select></div>
+          <div class="field"><label>物件</label><select id="f-property"><option>賃貸</option><option>持ち家</option></select></div>
+          <div class="field">
+            <label>オプション</label>
+            <div class="checkbox-group">
+              <label class="checkbox-label"><input type="checkbox" id="f-longDiscount"> 長期割あり</label>
+              <label class="checkbox-label"><input type="checkbox" id="f-rescue"> かけつけレスキューあり</label>
+            </div>
+          </div>
+          <div class="field"><label>開通案内（方法）</label><select id="f-mailMethod"><option>メール</option><option>電話</option><option>SMS</option></select></div>
+          <div class="field"><label>開通案内（携帯番号）</label><input type="text" id="f-openingMobile" placeholder="090-0000-0000"></div>
+          <div class="field"><label>開通案内（メール）</label><input type="text" id="f-openingEmail" placeholder="example@example.com"></div>
+          <div class="field full"><label>供給地点（1件1行）</label><textarea id="f-supplyPoints" rows="3" placeholder="0600415214123352110000&#10;0600415214123352120000"></textarea></div>
+          <div class="field"><label>書面送付先 郵便番号</label><input type="text" id="f-docZip" placeholder="同上または郵便番号"></div>
+          <div class="field full"><label>書面送付先 住所</label><input type="text" id="f-docAddress" placeholder="同上または住所"></div>
+          <div class="field"><label>書面送付先 宛名</label><input type="text" id="f-docName" placeholder="同上または宛名"></div>
+          <div class="field"><label>D_1</label><input type="text" id="f-d1" placeholder=""></div>
+          <div class="field"><label>D_7</label><input type="text" id="f-d7" placeholder=""></div>
+          <div class="field full"><label>備考欄</label><input type="text" id="f-remarks" placeholder=""></div>
+          <div class="field"><label>メールアドレス（下部）</label><input type="text" id="f-bottomEmail" placeholder="空白=メールアドレスと同じ"></div>
+        </div>
+      </div>
+
+      <button class="btn-generate" onclick="generate()">テキストを生成 →</button>
+    </div>
+
+    <!-- 出力・送信 -->
+    <div id="panel-output" class="hidden">
+      <div class="info-box">「Slackへ送信」ボタンで各チャンネルに自動投稿されます。メンションも自動で付きます。</div>
+      <div id="outbox-stella" class="outbox hidden">
+        <div class="outbox-header">
+          <span class="outbox-label">ステラパック用 → #ステラパックet関連管理</span>
+          <div class="outbox-actions">
+            <button class="btn-copy" onclick="copyText('stella-text','btn-copy-stella')" id="btn-copy-stella">コピー</button>
+            <button class="btn-slack" id="btn-slack-stella" onclick="sendSlack('stella')">Slackへ送信</button>
+          </div>
+        </div>
+        <div id="err-stella" class="error-msg hidden"></div>
+        <textarea class="output-textarea" id="stella-text" readonly></textarea>
+      </div>
+      <div id="outbox-denki" class="outbox hidden">
+        <div class="outbox-header">
+          <span class="outbox-label">オフィスでんき用 → #オフィスでんきet関連管理</span>
+          <div class="outbox-actions">
+            <button class="btn-copy" onclick="copyText('denki-text','btn-copy-denki')" id="btn-copy-denki">コピー</button>
+            <button class="btn-slack" id="btn-slack-denki" onclick="sendSlack('denki')">Slackへ送信</button>
+          </div>
+        </div>
+        <div id="err-denki" class="error-msg hidden"></div>
+        <textarea class="output-textarea" id="denki-text" readonly></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbyVZYsq6h8YMxhgnvBF_sZ_6CdZfAC0Dyl881FUF7JysAobJnbX6GM-G0r6di-4pX4/exec";
+
+let currentService = null;
+
+function v(id) { return (document.getElementById(id) || {}).value || ""; }
+function chk(id) { return !!(document.getElementById(id) && document.getElementById(id).checked); }
+function show(id) { const el = document.getElementById(id); if(el) el.classList.remove("hidden"); }
+function hide(id) { const el = document.getElementById(id); if(el) el.classList.add("hidden"); }
+
+function selectService(s) {
+  currentService = s;
+  const labels = { both: "両方", stella: "ステラパックのみ", denki: "オフィスでんきのみ" };
+  document.getElementById("service-label").textContent = labels[s];
+  hide("step-service");
+  show("step-form");
+  updateVisibility();
+}
+
+function goBack() {
+  show("step-service");
+  hide("step-form");
+  switchTab("form");
+}
+
+function switchTab(t) {
+  document.getElementById("tab-form").classList.toggle("active", t === "form");
+  document.getElementById("tab-output").classList.toggle("active", t === "output");
+  document.getElementById("panel-form").classList.toggle("hidden", t !== "form");
+  document.getElementById("panel-output").classList.toggle("hidden", t !== "output");
+}
+
+function onTypeChange() { updateVisibility(); }
+
+function onSameAsRepChange() {
+  const same = chk("f-sameAsRep");
+  const fields = ["applicantKana","applicantName","applicantTitle","applicantBirthdate","applicantMobile","applicantEmail"];
+  fields.forEach(k => same ? hide("wrap-"+k) : show("wrap-"+k));
+}
+
+function updateVisibility() {
+  const s = currentService;
+  const isLegal = v("f-type") === "legal";
+  const needStella = s === "both" || s === "stella";
+  const needDenki = s === "both" || s === "denki";
+
+  needDenki ? show("wrap-applicationDate") : hide("wrap-applicationDate");
+  document.getElementById("label-contractorName").textContent = isLegal ? "会社名" : "事業主名";
+  isLegal ? hide("wrap-birthdate") : show("wrap-birthdate");
+
+  const legalFields = ["repName","repKana","repBirthdate","established","capital","revenue"];
+  legalFields.forEach(k => isLegal ? show("wrap-"+k) : hide("wrap-"+k));
+  if (needStella && isLegal) show("wrap-corpNo"); else hide("wrap-corpNo");
+  if (!needStella) { hide("wrap-established"); hide("wrap-capital"); hide("wrap-revenue"); }
+  if (!needDenki) hide("wrap-repKana");
+  needDenki && isLegal ? show("wrap-repTitle") : (needDenki && !isLegal ? show("wrap-repTitle") : hide("wrap-repTitle"));
+  needDenki ? show("wrap-repTitle") : hide("wrap-repTitle");
+  isLegal && needStella ? show("wrap-repDept") : hide("wrap-repDept");
+  needDenki ? show("wrap-homeZip") : hide("wrap-homeZip");
+  needDenki ? show("wrap-homeAddress") : hide("wrap-homeAddress");
+  needStella ? show("section-stella-biz") : hide("section-stella-biz");
+  needStella ? show("section-stella-bank") : hide("section-stella-bank");
+  needDenki ? show("section-denki-applicant") : hide("section-denki-applicant");
+  needDenki ? show("section-denki-agent") : hide("section-denki-agent");
+  needDenki ? show("section-denki-info") : hide("section-denki-info");
+}
+
+function generate() {
+  const s = currentService;
+  const isLegal = v("f-type") === "legal";
+  const needStella = s === "both" || s === "stella";
+  const needDenki = s === "both" || s === "denki";
+  const sameAsRep = chk("f-sameAsRep");
+
+  if (needStella) {
+    let lines = !isLegal ? [
+      "【個人事業主】",
+      "事業主名："+v("f-contractorName"),
+      "生年月日："+v("f-birthdate"),
+      "店舗名："+v("f-shopName"),
+      "郵便番号："+v("f-zip"),
+      "住所："+v("f-address"),
+      "電話番号："+v("f-tel"),
+      "担当者名："+v("f-contractorName"),
+      "担当者電話番号："+v("f-repMobile"),
+      "メールアドレス："+v("f-email"),
+      "業種："+v("f-bizType"),
+      "事業内容："+v("f-bizContent"),
+      "取扱商材："+v("f-products"),
+      "ホームページ："+v("f-homepage"),
+      "紹介コード："+(v("f-referralCode")||"（任意）"),
+      "金融機関名："+v("f-bankName"),
+      "支店名："+v("f-branchName"),
+      "口座種類："+v("f-accountType"),
+      "口座番号："+v("f-accountNo"),
+      "口座名義："+v("f-accountHolder"),
+    ] : [
+      "【法人】",
+      "会社名："+v("f-contractorName"),
+      "法人番号："+(v("f-corpNo")||"（任意）"),
+      "代表者名："+v("f-repName"),
+      "生年月日："+v("f-repBirthdate"),
+      "設立年月日："+v("f-established"),
+      "資本金："+v("f-capital"),
+      "年商："+v("f-revenue"),
+      "郵便番号："+v("f-zip"),
+      "住所："+v("f-address"),
+      "電話番号："+v("f-tel"),
+      "担当者名："+v("f-contractorName"),
+      "担当者部署："+v("f-repDept"),
+      "担当者電話番号："+v("f-repMobile"),
+      "メールアドレス："+v("f-email"),
+      "業種："+v("f-bizType"),
+      "事業内容："+v("f-bizContent"),
+      "取扱商材："+v("f-products"),
+      "店舗名："+v("f-shopName"),
+      "ホームページ："+v("f-homepage"),
+      "紹介コード："+(v("f-referralCode")||"（任意）"),
+      "金融機関名："+v("f-bankName"),
+      "支店名："+v("f-branchName"),
+      "口座種類："+v("f-accountType"),
+      "口座番号："+v("f-accountNo"),
+      "口座名義："+v("f-accountHolder"),
+    ];
+    document.getElementById("stella-text").value = lines.join("\n");
+    show("outbox-stella");
+  } else { hide("outbox-stella"); }
+
+  if (needDenki) {
+    const applicantLines = sameAsRep
+      ? ["㉗ 代表者と同じ場合：同上"]
+      : [
+          "㉑ フリガナ："+v("f-applicantKana"),
+          "㉒ 氏名："+v("f-applicantName"),
+          "㉓ 役職名："+v("f-applicantTitle"),
+          "㉔ 生年月日："+v("f-applicantBirthdate"),
+          "㉕ 携帯番号："+v("f-applicantMobile"),
+          "㉖ メールアドレス："+v("f-applicantEmail"),
+        ];
+
+    const lines = [
+      "📋 オフィスでんき119 申込書 入力項目一覧",
+      "━━━━━━━━━━━━",
+      "🏢 代理店情報",
+      "① 会社名："+v("f-agentCompany"),
+      "② 住所：〒"+v("f-agentZip")+" "+v("f-agentAddress"),
+      "③ 連絡先："+v("f-agentTel"),
+      "④ クルー番号："+v("f-crewNo"),
+      "⑤ 代理店コード："+v("f-agentCode"),
+      "⑥ 担当者氏名："+v("f-agentStaff"),
+      "━━━━━━━━━━━━",
+      "📝 申込情報",
+      "⑦ 申込日："+v("f-applicationDate"),
+      "⑧ 申込区分 → "+v("f-switchType"),
+      "⑨ 契約者区分 → "+(isLegal?"法人":"屋号"),
+      "━━━━━━━━━━━━",
+      "👤 契約者情報（A欄）",
+      "⑩ 契約者名フリガナ："+v("f-contractorKana"),
+      "⑪ 契約者名（会社名・屋号）："+v("f-contractorName"),
+      "⑫ 電話番号："+v("f-tel"),
+      "⑬ 物件 → "+v("f-property"),
+      "⑭ 郵便番号："+v("f-zip"),
+      "⑮ 住所："+v("f-address"),
+      "━━━━━━━━━━━━",
+      "👔 代表者情報",
+      "⑯ フリガナ："+(isLegal?v("f-repKana"):v("f-contractorKana")),
+      "⑰ 氏名："+(isLegal?v("f-repName"):v("f-contractorName")),
+      "⑱ 役職名："+v("f-repTitle"),
+      "⑲ 生年月日："+(isLegal?v("f-repBirthdate"):v("f-birthdate")),
+      "⑳ 携帯番号："+v("f-repMobile"),
+      "━━━━━━━━━━━━",
+      "✍️ 申込者情報",
+      ...applicantLines,
+      "━━━━━━━━━━━━",
+      "🏠 自宅住所",
+      "㉘ 郵便番号："+v("f-homeZip"),
+      "㉙ 住所："+v("f-homeAddress"),
+      "━━━━━━━━━━━━",
+      "📩 開通案内先",
+      "㉚ 案内方法 → "+v("f-mailMethod"),
+      "㉛ 携帯番号："+v("f-openingMobile"),
+      "㉜ メールアドレス："+v("f-openingEmail"),
+      "━━━━━━━━━━━━",
+      "⚡ 供給地点・オプション（C欄）",
+      "㉝ 長期割 "+(chk("f-longDiscount")?"☑する":"☑しない"),
+      "㉞ かけつけレスキュー "+(chk("f-rescue")?"☑する":"☑しない"),
+      "供給地点：",
+      v("f-supplyPoints"),
+      "㊺ 書面送付先 郵便番号："+v("f-docZip"),
+      "㊻ 書面送付先 住所："+v("f-docAddress"),
+      "㊼ 書面送付先 宛名："+v("f-docName"),
+      "━━━━━━━━━━━━",
+      "📎 その他",
+      "㊽ D_1："+v("f-d1"),
+      "㊾ D_7："+v("f-d7"),
+      "㊿ 備考欄："+v("f-remarks"),
+      "51 メールアドレス（下部）："+(v("f-bottomEmail")||v("f-email")),
+      "━━━━━━━━━━━━",
+    ];
+    document.getElementById("denki-text").value = lines.join("\n");
+    show("outbox-denki");
+  } else { hide("outbox-denki"); }
+
+  ["stella","denki"].forEach(t => {
+    const btn = document.getElementById("btn-slack-"+t);
+    if(btn){ btn.textContent="Slackへ送信"; btn.className="btn-slack"; btn.disabled=false; }
+    hide("err-"+t);
+  });
+
+  switchTab("output");
+}
+
+function copyText(textareaId, btnId) {
+  const text = document.getElementById(textareaId).value;
+  navigator.clipboard.writeText(text);
+  const btn = document.getElementById(btnId);
+  const orig = btn.textContent;
+  btn.textContent = "コピー済み";
+  setTimeout(() => { btn.textContent = orig; }, 1500);
+}
+
+async function sendSlack(type) {
+  const text = document.getElementById(type+"-text").value;
+  const btn = document.getElementById("btn-slack-"+type);
+  const errEl = document.getElementById("err-"+type);
+  btn.textContent = "送信中...";
+  btn.disabled = true;
+  btn.className = "btn-slack sending";
+  hide("err-"+type);
+  try {
+    const res = await fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ type: type, text: text })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      btn.textContent = "送信済み ✓";
+      btn.className = "btn-slack sent";
+    } else {
+      errEl.textContent = "送信失敗：" + data.error;
+      show("err-"+type);
+      btn.textContent = "Slackへ送信";
+      btn.className = "btn-slack";
+      btn.disabled = false;
+    }
+  } catch(e) {
+    errEl.textContent = "通信エラー：" + e.message;
+    show("err-"+type);
+    btn.textContent = "Slackへ送信";
+    btn.className = "btn-slack";
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
